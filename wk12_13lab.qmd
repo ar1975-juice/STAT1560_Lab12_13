@@ -1,0 +1,202 @@
+---
+title: "STAT 1560: Week 12/13 Lab"
+author: [Arjun Ray]
+format: pdf
+editor: visual
+---
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+
+library(dplyr)
+library(ggplot2)
+
+results <- read.csv("results/simulation_results.csv")
+summary_table <- read.csv("results/summary_table.csv")
+comparison <- read.csv("results/initial_placements.csv")
+```
+## Project Goal
+
+The goal of this project is to determine whether allocating bikes
+according to estimated customer demand can improve the performance
+of a bike-sharing network relative to an even allocation of bikes.
+
+We compare two initial placements of a fixed fleet of 100 bikes
+across 20 stations, using the mean number of customer requests
+served per day as our primary measure of performance.
+
+## Design
+
+Historical trip data are used to estimate hourly customer demand
+for each observed origin-destination pair. These estimates are
+then used to simulate customer requests, which are evaluated
+under two different initial bike placements.
+
+The project consists of five functions:
+
+| Function | Inputs | Output |
+|---|---|---|
+| `estimate_arrival_rates()` | Trip data, observation window | Hourly demand rates |
+| `simulate_arrivals()` | Rates, simulation window | Simulated requests |
+| `even_placement()` | Stations, fleet size | Initial inventories |
+| `demand_placement()` | Rates, stations, fleet size | Initial inventories |
+| `evaluate_placement()` | Requests, initial placement | Served and unserved requests, final inventories |
+
+The same simulated requests are used to evaluate both placements
+on each day, allowing for a paired comparison.
+## Implement
+
+### Demand Estimation
+
+Using historical trip data from February 16–21, 2022, we
+estimated hourly customer arrival rates for each observed
+origin-destination pair.
+
+The estimated request rate adjusts the observed departure rate
+for the proportion of time during which bikes were available:
+
+$$
+\widehat{\mu}_{s,t,h} =
+\frac{\widehat{x}_{s,t,h}}{\widehat{\alpha}_{s,h}}
+$$
+
+There were 31 missing arrival rates, accounting for approximately
+0.5% of the rate table. Since an NA rate does not necessarily
+indicate an absence of demand, we replaced missing rates with
+the mean of the available hourly rates for the corresponding
+origin-destination pair.
+
+### Placement Strategies
+
+The even placement assigns five bikes to each of the 20 stations.
+
+The demand-based placement allocates bikes proportionally to
+each station's estimated daily departure demand. Fractional
+allocations are rounded down, with the remaining bikes assigned
+to stations with the largest fractional remainders.
+
+Both strategies use a total of 100 bikes.
+
+![](results/initial_placements.png)
+
+### Simulation
+
+Customer requests were generated using independent
+non-homogeneous Poisson processes for each origin-destination
+pair, with rates varying by hour.
+
+Requests were processed chronologically. If a bike was available
+at the origin station, the request was served and the bike was
+immediately transferred to the destination. Otherwise, the
+request was recorded as unserved.
+
+We repeated this process over 200 independent simulated days,
+using identical requests for both placements within each day.
+Inventories were reset to their respective initial placements
+at the start of every simulated day.
+
+## Test
+
+We tested our functions using small examples with known outcomes.
+
+| Test | Result |
+|---|---|
+| Even placement | Passed |
+| Demand-based placement | Passed |
+| Placement evaluation | Passed |
+| Rate estimation | Passed |
+| Zero bike availability | Passed |
+| Expected arrival count | Passed |
+| Zero arrival rate | Passed |
+| Arrival times and stations | Passed |
+
+The arrival simulation test produced a mean of 10.255 arrivals
+across 200 repetitions, compared with a theoretical expectation
+of 10 arrivals.
+
+We also verified that inventories remained nonnegative, that the
+total number of bikes was conserved, and that served and unserved
+requests summed to the total number of requests.
+
+## Iterate
+
+During testing, we initially encountered an error when checking
+the estimator's treatment of zero bike availability. Our test
+dataset contained no hours with zero aggregate availability
+across the observation window.
+
+We revised the dataset so that a station had a bike available
+during only one hour of the observation period. The revised
+test confirmed that zero availability resulted in an NA
+arrival rate.
+
+We also tested both placements on a single simulated day before
+extending the analysis to 200 repetitions.
+
+## Recommendation
+
+### Simulation Results
+
+```{r}
+#| echo: false
+
+knitr::kable(
+  summary_table,
+  digits = 3,
+  caption = "Comparison of placement strategies over 200 simulated days"
+)
+```
+
+Demand-based placement served an average of 860.39 requests
+per day, compared with 836.49 under the even placement.
+The demand-based strategy therefore served an additional 23.9
+requests per day on average, without increasing the fleet size.
+
+![](results/served_requests.png)
+
+Demand-based placement outperformed even placement on 199 of
+the 200 simulated days.
+
+![](results/paired_differences.png)
+
+### Statistical Analysis
+
+Since both placements were evaluated using the same requests
+on each simulated day, we conducted a paired t-test.
+
+```{r}
+t.test(
+  results$demand_served,
+  results$even_served,
+  paired = TRUE
+)
+```
+
+The 95% confidence interval for the mean difference in daily
+requests served was approximately (22.14, 25.66).
+
+### Limitations
+
+Our simulation assumes that hourly demand patterns remain
+constant across days, that origin-destination requests are
+independent, and that travel between stations occurs
+instantaneously.
+
+Furthermore, the estimated arrival rates are based on a
+relatively short observation period. Estimates for stations
+with particularly low bike availability may be unreliable.
+
+The confidence interval therefore captures simulation
+uncertainty conditional on the fitted demand model, rather
+than uncertainty associated with the estimation of demand itself.
+
+### Final Recommendation
+
+Based on the simulation results, we recommend demand-based
+placement over even placement for a fleet of 100 bikes.
+The demand-based allocation reduced the mean number of unserved
+requests by approximately 9.26%, demonstrating that changes
+to the initial distribution of bikes can improve network
+performance without expanding the fleet.
