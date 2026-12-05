@@ -285,3 +285,63 @@ simulate_arrivals <- function(rates, start_time, end_time) {
     arrange(arrival_time)
   return(arrivals)
 }
+
+#' Create an even bike placement
+#' @param stations Vector of station labels.
+#' @param fleet_size Total number of bikes.
+#' @return Named vector of initial bike counts.
+even_placement <- function(stations, fleet_size) {
+  n_stations <- length(stations)
+  
+  if (n_stations == 0 || fleet_size < 0 ||
+      fleet_size %% 1 != 0) {
+    stop("Invalid stations or fleet size")
+  }
+  
+  base <- floor(fleet_size / n_stations)
+  remainder <- fleet_size %% n_stations
+  
+  placement <- setNames(
+    rep(base, n_stations), stations
+  )
+  
+  if (remainder > 0) {
+    for (i in seq_len(remainder)) {
+      placement[i] <- placement[i] + 1
+    }
+  }
+  
+  return(placement)
+}
+#' Create a demand-based bike placement
+#' @param rates Data frame of estimated hourly arrival rates.
+#' @param stations Vector of station labels.
+#' @param fleet_size Total number of bikes.
+#' @return Named vector of initial bike counts.
+demand_placement <- function(rates, stations, fleet_size) {
+  demand <- setNames(
+    rep(0, length(stations)), stations
+  )
+
+  for (s in stations) {
+    demand[s] <- sum(rates$rate[rates$origin == s])
+  }
+
+  if (sum(demand) == 0) {
+    return(even_placement(stations, fleet_size))
+  }
+
+  proportions <- demand / sum(demand)
+  allocation <- proportions * fleet_size
+  placement <- floor(allocation)
+  remaining <- fleet_size - sum(placement)
+  fractions <- allocation - placement
+  ranking <- order(fractions, decreasing = TRUE)
+  if (remaining > 0) {
+    for (i in seq_len(remaining)) {
+      placement[ranking[i]] <- placement[ranking[i]] + 1
+    }
+  }
+
+  return(placement)
+}
