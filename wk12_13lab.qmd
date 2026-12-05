@@ -17,21 +17,27 @@ results <- read.csv("results/simulation_results.csv")
 summary_table <- read.csv("results/summary_table.csv")
 comparison <- read.csv("results/initial_placements.csv")
 ```
+
+### Note
+I unfortunately ran into some login issues for the GitHub account I've
+been using in prior weeks for the related labs, so I had to make a new
+github account for the repo for this lab. The commits in this lab are pasting components of the code into the new repo for the new account, but I've tried to reconstruct them exactly as they were on the old account.
+
 ## Project Goal
 
-The goal of this project is to determine whether allocating bikes
-according to estimated customer demand can improve the performance
-of a bike-sharing network relative to an even allocation of bikes.
+For this project we sought to determine if allocating bikes
+using  estimated customer demand can improve the performance
+of the bik-sharing network relative to an even allocation.
 
-We compare two initial placements of a fixed fleet of 100 bikes
+We compare two initial placements of a fixed fleet ( 100 bikes)
 across 20 stations, using the mean number of customer requests
-served per day as our primary measure of performance.
+served per day as our metric to track how effective each approach was.
 
 ## Design
 
-Historical trip data are used to estimate hourly customer demand
-for each observed origin-destination pair. These estimates are
-then used to simulate customer requests, which are evaluated
+Estimated hourly customer demand uses historical trip data
+for each observed origin-destination pair, which we then used 
+for the simulations, which are evaluated
 under two different initial bike placements.
 
 The project consists of five functions:
@@ -46,13 +52,14 @@ The project consists of five functions:
 
 The same simulated requests are used to evaluate both placements
 on each day, allowing for a paired comparison.
+
 ## Implement
 
 ### Demand Estimation
 
-Using historical trip data from February 16–21, 2022, we
+Using historical trip info from February 16–21, 2022, we
 estimated hourly customer arrival rates for each observed
-origin-destination pair.
+origin/destination pair.
 
 The estimated request rate adjusts the observed departure rate
 for the proportion of time during which bikes were available:
@@ -62,33 +69,29 @@ $$
 \frac{\widehat{x}_{s,t,h}}{\widehat{\alpha}_{s,h}}
 $$
 
-There were 31 missing arrival rates, accounting for approximately
-0.5% of the rate table. Since an NA rate does not necessarily
-indicate an absence of demand, we replaced missing rates with
+There were 31 missing arrival rates. Since an NA rate does not necessarily
+mean an absence of demand, we replaced missing rates with
 the mean of the available hourly rates for the corresponding
 origin-destination pair.
 
-### Placement Strategies
+### Placement 
 
 The even placement assigns five bikes to each of the 20 stations.
 
 The demand-based placement allocates bikes proportionally to
-each station's estimated daily departure demand. Fractional
+each station's estimated departure demand. Fractional
 allocations are rounded down, with the remaining bikes assigned
 to stations with the largest fractional remainders.
 
-Both strategies use a total of 100 bikes.
+Both strategie used 100 bikes.
 
 ![](results/initial_placements.png)
 
 ### Simulation
 
-Customer requests were generated using independent
-non-homogeneous Poisson processes for each origin-destination
-pair, with rates varying by hour.
+Customer requests were generated using independent Poisson processes for each origin-destination (rates varying by hour).
 
-Requests were processed chronologically. If a bike was available
-at the origin station, the request was served and the bike was
+If a bike was available at the origin station, the request was served and the bike was
 immediately transferred to the destination. Otherwise, the
 request was recorded as unserved.
 
@@ -179,18 +182,14 @@ requests served was approximately (22.14, 25.66).
 
 ### Limitations
 
-Our simulation assumes that hourly demand patterns remain
-constant across days, that origin-destination requests are
-independent, and that travel between stations occurs
-instantaneously.
+Our simulation assumes: hourly demand patterns remain
+constant, origin-destination requests are
+independent, and that travel betwee stations is instant.
 
-Furthermore, the estimated arrival rates are based on a
+The estimated arrival rates are based on a
 relatively short observation period. Estimates for stations
 with particularly low bike availability may be unreliable.
 
-The confidence interval therefore captures simulation
-uncertainty conditional on the fitted demand model, rather
-than uncertainty associated with the estimation of demand itself.
 
 ### Final Recommendation
 
@@ -200,3 +199,6 @@ The demand-based allocation reduced the mean number of unserved
 requests by approximately 9.26%, demonstrating that changes
 to the initial distribution of bikes can improve network
 performance without expanding the fleet.
+
+### Github repo
+https://github.com/ar1975-juice/STAT1560_Lab12_13
