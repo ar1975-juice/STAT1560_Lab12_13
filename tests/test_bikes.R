@@ -71,3 +71,119 @@ stopifnot(
 )
 
 print("Placement evaluation test passed")
+# Test rate estimation
+
+tiny <- data.frame(
+  start_station = c("R", "A"),
+  end_station = c("A", "B"),
+  start_time = c(
+    "2022-02-15 12:00:00",
+    "2022-02-17 09:00:00"
+  ),
+  end_time = c(
+    "2022-02-15 12:00:00",
+    "2022-02-17 09:00:00"
+  )
+)
+
+test_rates <- estimate_arrival_rates(
+  tiny, "2022-02-16", "2022-02-18"
+)
+
+test_row <- test_rates %>%
+  filter(origin == "A", destination == "B", hour == 9)
+
+stopifnot(
+  nrow(test_row) == 1,
+  test_row$observed_rate == 0.5,
+  test_row$availability == 0.5,
+  test_row$rate == 1
+)
+
+print("Rate estimation test passed")
+# Test zero bike availability
+
+tiny_zero <- data.frame(
+  start_station = c("R", "A"),
+  end_station = c("A", "B"),
+  start_time = c(
+    "2022-02-16 09:00:00",
+    "2022-02-16 10:00:00"
+  ),
+  end_time = c(
+    "2022-02-16 09:00:00",
+    "2022-02-16 10:00:00"
+  )
+)
+
+zero_test_rates <- estimate_arrival_rates(
+  tiny_zero, "2022-02-16", "2022-02-18"
+)
+
+zero_availability <- zero_test_rates %>%
+  filter(availability == 0)
+
+stopifnot(
+  nrow(zero_availability) > 0,
+  all(is.na(zero_availability$rate))
+)
+
+print("Zero availability test passed")
+
+constant_rates <- data.frame(
+  origin = "A",
+  destination = "B",
+  hour = 0:23,
+  rate = rep(10, 24)
+)
+
+set.seed(1560)
+
+counts <- numeric(200)
+
+for (i in seq_len(200)) {
+  simulated <- simulate_arrivals(
+    constant_rates,
+    "2022-02-22 09:00:00",
+    "2022-02-22 10:00:00"
+  )
+  
+  counts[i] <- nrow(simulated)
+}
+
+print(mean(counts))
+
+stopifnot(
+  abs(mean(counts) - 10) < 1
+)
+
+print("Expected arrival count test passed")
+
+# Test zero arrival rates
+zero_rates <- constant_rates
+zero_rates$rate <- 0
+
+zero_requests <- simulate_arrivals(
+  zero_rates,
+  "2022-02-22 09:00:00",
+  "2022-02-22 10:00:00"
+)
+
+stopifnot(nrow(zero_requests) == 0)
+
+print("Zero arrival rate test passed")
+
+# Test arrival times and stations
+stopifnot(
+  nrow(simulated) > 0,
+  all(simulated$origin == "A"),
+  all(simulated$destination == "B"),
+  all(simulated$arrival_time >=
+        ymd_hms("2022-02-22 09:00:00",
+                tz = "America/New_York")),
+  all(simulated$arrival_time <
+        ymd_hms("2022-02-22 10:00:00",
+                tz = "America/New_York"))
+)
+
+print("Arrival time and station tests passed")
