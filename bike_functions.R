@@ -345,3 +345,39 @@ demand_placement <- function(rates, stations, fleet_size) {
 
   return(placement)
 }
+#' Evaluate a bike placement
+#' @param requests Data frame of simulated customer requests.
+#' @param placement Named vector of initial bike counts.
+#' @return List containing served requests, unserved requests,
+#' and final station inventories.
+evaluate_placement <- function(requests, placement) {
+  
+  inventory <- placement
+  served <- 0
+  unserved <- 0
+  
+  requests <- requests %>%
+    arrange(arrival_time)
+  
+  for (i in seq_len(nrow(requests))) {
+    
+    origin <- requests$origin[i]
+    destination <- requests$destination[i]
+    if (inventory[origin] > 0) {
+      inventory[origin] <- inventory[origin] - 1
+      inventory[destination] <- inventory[destination] + 1
+      served <- served + 1
+    } else {
+      unserved <- unserved + 1
+    }
+    stopifnot(
+      all(inventory >= 0),
+      sum(inventory) == sum(placement)
+    )
+  }
+  return(list(
+    served = served,
+    unserved = unserved,
+    final_inventory = inventory
+  ))
+}
