@@ -7,6 +7,13 @@ testing with 100 bikes across the 20 stations over 200 simulated days.
 estimate_arrival_rates(): Estimates hourly origin–destination demand, adjusting
 for bike availability.
 
+Required packages:
+- dplyr
+- lubridate
+- ggplot2
+- tidyr
+- knitr
+
 Main functions:
 simulate_arrivals(): Simulates customer requests using independen poisson 
 processes
