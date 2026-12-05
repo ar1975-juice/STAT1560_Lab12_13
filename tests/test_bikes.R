@@ -71,6 +71,16 @@ stopifnot(
 )
 
 print("Placement evaluation test passed")
+
+# Test acceptance probability
+acceptance_probability <- test_eval$served / nrow(test_requests)
+
+stopifnot(
+  acceptance_probability == 0.75
+)
+
+print("Acceptance probability test passed")
+
 # Test rate estimation
 
 tiny <- data.frame(
